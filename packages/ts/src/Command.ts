@@ -7,6 +7,7 @@ import {
   ClappError,
   camelcaseOptionName,
   findAllBrackets,
+  findOriginalOptionFlag,
   findLongest,
   findSimilarCommands,
   padRight,
@@ -429,7 +430,10 @@ export class Command {
           const allOptionNames = allOptions.flatMap(opt => opt.names)
 
           const normalizedName = camelcaseOptionName(name.split('.')[0])
-          const optionFlag = name.length > 1 ? `--${name}` : `-${name}`
+          // Name the flag as it was typed: parsed keys are camelCased and
+          // `--no-flag` loses its `no-` prefix.
+          const optionFlag = findOriginalOptionFlag(this.cli.rawArgs, name)
+            ?? (name.length > 1 ? `--${name}` : `-${name}`)
           const suggestions = findSimilarCommands(normalizedName, allOptionNames)
 
           let errorMsg = `Unknown option \`${optionFlag}\``

@@ -178,6 +178,43 @@ export function getFileName(input: string): string {
   return m ? m[1] : ''
 }
 
+/**
+ * Find the option token in `argv` that the parser turned into the parsed
+ * option key `name`, so an error can name the flag as it was typed.
+ *
+ * Parsed keys are camelCased (`--dry-run` -> `dryRun`), `--no-flag` is stored
+ * under its stem (`suchFlag`), and `--a.b` is nested under `a`. Returns the
+ * flag without any `=value` part, or `undefined` when no token matches.
+ */
+export function findOriginalOptionFlag(argv: string[], name: string): string | undefined {
+  const doubleDash = argv.indexOf('--')
+  const tokens = doubleDash === -1 ? argv : argv.slice(0, doubleDash)
+
+  for (const token of tokens) {
+    if (token.startsWith('--')) {
+      if (token.length === 2) { continue }
+      const eq = token.indexOf('=')
+      const rawKey = eq === -1 ? token.slice(2) : token.slice(2, eq)
+      const flag = eq === -1 ? token : token.slice(0, eq)
+      const keys = [camelcaseOptionName(rawKey)]
+      if (eq === -1 && rawKey.startsWith('no-')) {
+        keys.push(camelcaseOptionName(rawKey.slice(3)))
+      }
+      if (keys.some(key => key === name || key.split('.')[0] === name)) {
+        return flag
+      }
+    }
+    else if (token.startsWith('-') && token.length > 1 && name.length === 1) {
+      // Grouped short flags: `-abc` sets `a`, `b` and `c`.
+      if (token.slice(1).includes(name)) {
+        return token
+      }
+    }
+  }
+
+  return undefined
+}
+
 export function camelcaseOptionName(name: string): string {
   // Camelcase the option name
   // Don't camelcase anything after the dot `.`
